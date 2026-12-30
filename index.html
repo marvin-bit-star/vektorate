@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" translate="no">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <title>VektoRate — Калькулятор USDT (TRC-20) в RUB: реальный курс и комиссия сети</title>
   <meta name="description" content="Точный криптокалькулятор VektoRate: ориентировочная сумма на руки с учётом живого биржевого курса, комиссии блокчейна (TRC-20, ERC-20, TON, BTC, ETH, SOL) и спреда 4 проверенных обменников." />
   <meta name="theme-color" content="#0a0f1c" />
+  <meta name="google" content="notranslate" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="VektoRate" />
@@ -804,7 +805,7 @@
     }
   </style>
 </head>
-<body>
+<body class="notranslate">
   <!-- Live Ticker -->
   <div class="ticker-wrap" aria-label="Живые курсы криптовалют">
     <div class="ticker-track" id="ticker-track">
@@ -1365,13 +1366,18 @@
       });
     }
 
+    function setText(el, val) {
+      if (el && el.textContent !== val) el.textContent = val;
+    }
+
     function flashEl(el, newVal, prevVal) {
-      if (prevVal === null || prevVal === undefined || Math.abs(newVal - prevVal) < 1e-9) return;
+      if (!el || prevVal === null || prevVal === undefined || Math.abs(newVal - prevVal) < 1e-9) return;
       const cls = newVal > prevVal ? 'flash-up' : 'flash-down';
       el.classList.remove('flash-up', 'flash-down');
-      void el.offsetWidth;
-      el.classList.add(cls);
-      setTimeout(() => el.classList.remove(cls), 380);
+      requestAnimationFrame(() => {
+        el.classList.add(cls);
+        setTimeout(() => el.classList.remove(cls), 350);
+      });
     }
 
     function calcPair(amount, fromKey, toKey, spreadPct) {
@@ -1540,15 +1546,15 @@
         const p = state.cryptoUsd[sym];
         const chg = state.cryptoChg[sym];
         document.querySelectorAll(`[data-tk="${sym}"]`).forEach(el => {
-          el.textContent = '$' + fmtNum(p, p > 100 ? 2 : 3);
+          setText(el, '$' + fmtNum(p, p > 100 ? 2 : 3));
         });
         document.querySelectorAll(`[data-tk-chg="${sym}"]`).forEach(el => {
-          el.textContent = (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%';
+          setText(el, (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%');
           el.className = 'num ' + (chg >= 0 ? 'chg-up' : 'chg-down');
         });
       });
       document.querySelectorAll('[data-tk="RUB"]').forEach(el => {
-        el.textContent = fmtNum(state.fiatPerUsd.RUB, 2) + ' ₽';
+        setText(el, fmtNum(state.fiatPerUsd.RUB, 2) + ' ₽');
       });
 
       // 2. Main Calculator (Best Partner = 0.35%)
@@ -1557,7 +1563,7 @@
       document.getElementById('to-usd-eq').textContent = '≈ $' + fmtNum(best.netUsd, 2);
 
       const outEl = document.getElementById('result-output');
-      outEl.textContent = '~ ' + fmtNum(best.netOut, toC.decimals);
+      setText(outEl, '~ ' + fmtNum(best.netOut, toC.decimals));
       flashEl(outEl, best.netOut, state.lastOutVal);
 
       // Tick arrow + sparkline
@@ -1585,9 +1591,13 @@
       document.getElementById('bd-spread-val').textContent = `−$${fmtNum(best.spreadUsd, 2)}`;
       document.getElementById('bd-total-val').textContent = `~ ${fmtNum(best.netOut, toC.decimals)} ${toC.code}`;
 
-      // 3. Sticky Summary Bar
-      document.getElementById('sticky-pair-text').innerHTML = `${t.stickyFor} <strong>${fmtNum(state.amount, fromC.decimals)} ${fromC.label} → ${toC.label}</strong>`;
-      document.getElementById('sticky-rate-text').textContent = rateStr;
+      // 3. Sticky Summary Bar (update only when text actually changes, no innerHTML thrashing)
+      const stickyKey = `${state.lang}|${state.amount}|${state.from}|${state.to}`;
+      if (state.lastStickyKey !== stickyKey) {
+        state.lastStickyKey = stickyKey;
+        document.getElementById('sticky-pair-text').innerHTML = `${t.stickyFor} <strong>${fmtNum(state.amount, fromC.decimals)} ${fromC.label} → ${toC.label}</strong>`;
+      }
+      setText(document.getElementById('sticky-rate-text'), rateStr);
 
       // 4. All 4 Partner Cards
       PARTNERS.forEach(p => {
