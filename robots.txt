@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://marvin-bit-star.github.io/vektorate/sitemap.xml
